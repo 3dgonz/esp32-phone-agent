@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="Helvetica, Arial, sans-serif">
+  <rect width="1200" height="760" fill="#f7f6f2"/>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1c2a21"/></marker>
+    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c2410c"/></marker>
+  </defs>
+  <!-- Computer -->
+  <rect x="60" y="70" width="440" height="300" rx="16" fill="#fff" stroke="#1c2a21" stroke-width="3"/>
+  <text x="280" y="118" text-anchor="middle" font-size="30" font-weight="700" fill="#1c2a21">Computer</text>
+  <text x="280" y="168" text-anchor="middle" font-size="22" fill="#3f4a3a">1. Shows the mirrored iPhone screen</text>
+  <text x="280" y="208" text-anchor="middle" font-size="22" fill="#3f4a3a">2. look.py saves screen.png</text>
+  <text x="280" y="248" text-anchor="middle" font-size="22" fill="#3f4a3a">3. AI agent decides the next tap</text>
+  <text x="280" y="288" text-anchor="middle" font-size="22" fill="#3f4a3a">4. phone.py sends it over Wi-Fi</text>
+  <text x="280" y="338" text-anchor="middle" font-size="19" fill="#65735e">OpenCode + DeepSeek V4.1 Flash</text>
+  <!-- iPhone -->
+  <rect x="860" y="40" width="250" height="440" rx="36" fill="#fff" stroke="#1c2a21" stroke-width="3"/>
+  <rect x="880" y="80" width="210" height="360" rx="12" fill="#e9eef7"/>
+  <text x="985" y="235" text-anchor="middle" font-size="30" font-weight="700" fill="#1c2a21">iPhone</text>
+  <text x="985" y="272" text-anchor="middle" font-size="19" fill="#3f4a3a">AssistiveTouch on</text>
+  <circle cx="985" cy="330" r="14" fill="#8a8f98" opacity=".8"/>
+  <!-- ESP32 -->
+  <rect x="440" y="520" width="440" height="170" rx="16" fill="#1c2a21"/>
+  <text x="660" y="570" text-anchor="middle" font-size="28" font-weight="700" fill="#fff">ESP32-S3 N16R8 board</text>
+  <text x="660" y="606" text-anchor="middle" font-size="20" fill="#d9e2d3">Pretends to be a USB mouse + keyboard</text>
+  <rect x="500" y="636" width="110" height="38" rx="8" fill="#fa6831"/><text x="555" y="662" text-anchor="middle" font-size="20" font-weight="700" fill="#1c2a21">COM</text>
+  <rect x="710" y="636" width="110" height="38" rx="8" fill="#fa6831"/><text x="765" y="662" text-anchor="middle" font-size="20" font-weight="700" fill="#1c2a21">USB</text>
+  <!-- Antenna -->
+  <rect x="140" y="560" width="180" height="44" rx="6" fill="#222"/>
+  <text x="230" y="589" text-anchor="middle" font-size="18" fill="#fff">FPC antenna</text>
+  <path d="M320 582 C380 582 400 560 440 560" fill="none" stroke="#222" stroke-width="4"/>
+  <text x="230" y="634" text-anchor="middle" font-size="18" fill="#3f4a3a">on the IPEX socket</text>
+  <!-- Arrows -->
+  <path d="M858 150 L504 150" stroke="#1c2a21" stroke-width="4" fill="none" marker-end="url(#a)"/>
+  <text x="680" y="135" text-anchor="middle" font-size="20" font-weight="700" fill="#1c2a21">AirPlay screen mirroring</text>
+  <path d="M400 374 L580 514" stroke="#c2410c" stroke-width="4" fill="none" stroke-dasharray="10 8" marker-end="url(#o)"/>
+  <text x="512" y="440" font-size="20" font-weight="700" fill="#c2410c">Wi-Fi: tap, swipe, type</text>
+  <path d="M822 655 L985 655 L985 486" stroke="#1c2a21" stroke-width="4" fill="none" marker-end="url(#a)"/>
+  <text x="1000" y="600" font-size="20" font-weight="700" fill="#1c2a21">USB-C</text><text x="1000" y="626" font-size="20" font-weight="700" fill="#1c2a21">cable</text>
+  <path d="M555 676 L555 716 L90 716 L90 376" stroke="#65735e" stroke-width="3" fill="none" stroke-dasharray="4 6" marker-end="url(#a)"/>
+  <text x="320" y="746" text-anchor="middle" font-size="18" fill="#65735e">COM to computer: flash firmware and read logs while you build</text>
+</svg>

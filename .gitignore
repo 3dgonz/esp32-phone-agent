@@ -1,0 +1,14 @@
+# Your Wi-Fi password and bridge token
+firmware/phone_bridge/secrets.h
+bridge.json
+
+# Files the scripts write while the agent works
+screen.png
+full.png
+notes.md
+
+# Python and editor clutter
+__pycache__/
+.venv/
+.DS_Store
+build/
