@@ -24,8 +24,8 @@ img { width: 62mm; float: right; margin: 0 0 3mm 6mm; }
 
 <h2>What you need</h2>
 <ul>
-<li>The HID Bridge and the USB-C data cable from the box.</li>
-<li>An iPhone. <strong>iPhone 15 or later (USB-C):</strong> plug in directly. <strong>Older iPhones (Lightning):</strong> you need a Lightning to USB adapter, not included. Get one with a charging port, such as a Lightning to USB 3 Camera Adapter, so the phone stays on charge and can run for hours.</li>
+<li>The HID Bridge and the USB-A to USB-C data cable from the box.</li>
+<li>An iPhone. <strong>iPhone 15 or later (USB-C):</strong> use your own USB-C to USB-C data cable. <strong>Older iPhones (Lightning):</strong> you need a Lightning to USB adapter, not included. The cable from the box plugs into it. Get one with a charging port, such as a Lightning to USB 3 Camera Adapter, so the phone stays on charge and can run for hours.</li>
 <li>A 2.4 GHz Wi-Fi network. The bridge doesn't use 5 GHz.</li>
 <li>A computer on the same Wi-Fi: Mac, Windows or Linux.</li>
 </ul>
@@ -90,7 +90,7 @@ curl "http://192.168.1.50/home?token=YOUR_TOKEN"</pre>
 <h2>If something's not right</h2>
 <table><tr><th>What you see</th><th>Try this</th></tr>
 <tr><td><code>err token</code></td><td>The token is missing or wrong. Read it again on the setup page, or send <code>TOKEN</code> on the COM port.</td></tr>
-<tr><td><code>err usb not connected</code></td><td>The USB port isn't plugged into the phone, the cable is charge-only, or the phone is locked. Use the cable from the box.</td></tr>
+<tr><td><code>err usb not connected</code></td><td>The USB port isn't plugged into the phone, the cable is charge-only, or the phone is locked. Use a data cable, not a charge-only one.</td></tr>
 <tr><td>No pointer on the iPhone</td><td>Turn AssistiveTouch on. With a Lightning iPhone, check the adapter is a USB (camera) adapter, not a charging-only one.</td></tr>
 <tr><td>Taps land in the wrong place</td><td>Keep the phone in portrait. Check you're working out positions from the phone picture only, not the whole mirror window.</td></tr>
 <tr><td>Can't find the bridge on Wi-Fi</td><td>It only joins 2.4 GHz networks. Hold BOOT for 5 seconds and set it up again.</td></tr></table>
