@@ -10,6 +10,19 @@ Let an AI agent use a real **Android phone or iPhone** through a $20 ESP32-S3 bo
 
 The full write-up, with the reasons behind each choice, is on our blog: [Let an AI agent use your phone with an ESP32-S3](https://3dgo.co.nz/blog/esp32-s3-iphone-ai-agent-usb-hid/).
 
+## Ready-made kit and the no-compile firmware
+
+`firmware/hid_bridge` is one firmware for **iPhone, Android and Windows**. Nothing is compiled in: on first power-up the board runs its own Wi-Fi network (`3DGo-HID-xxxx`). Join it, open `http://192.168.4.1/`, enter your 2.4 GHz Wi-Fi and pick the device to control. The page shows the access token. Hold BOOT for 5 seconds to wipe the settings.
+
+- Same commands as below, plus `/status`, `/click` (mouse click, iPhone and Windows) and `/key` (one key by USB usage code).
+- The pointer follows a slightly curved, eased path like a hand. Add `human=0` to jump straight there.
+- Every command also works on the COM port, one per line, with no token: `TAP 0.5 0.5`, `TYPE kia ora`, `STATUS`. Setup by cable: `WIFI name<tab>password`, `TARGET iphone|android|windows`, `TOKEN`, `TOKEN NEW`, `RESET`.
+- `tools/phone.py` works with it unchanged.
+
+Compile it with the same board options as `phone_bridge`. Status on 16 December 2026: setup, Wi-Fi, token checks and the COM port commands are tested on the YD-ESP32-23. The USB input side of this build has **not yet been tested on a phone or PC**; the Android path is the same as the tested `phone_bridge` build.
+
+We sell it flashed and cased as the [ESP32-S3 USB HID Bridge Kit](https://3dgo.co.nz/products/esp32-s3-usb-hid-bridge-kit/). The iPhone guide is in [docs/iphone-guide.html](docs/iphone-guide.html).
+
 ## Test status
 
 | | Status |
