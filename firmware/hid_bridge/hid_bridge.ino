@@ -17,7 +17,7 @@
 #error Select USB Mode "USB-OTG (TinyUSB)" and USB CDC On Boot "Disabled"
 #endif
 
-#define FW_VERSION "1.0.1"
+#define FW_VERSION "1.0.3"
 enum Target : uint8_t { IPHONE = 0, ANDROID = 1, WINDOWS = 2 };
 static const char* const TARGET_NAMES[] = {"iphone", "android", "windows"};
 static const int BOOT_BUTTON = 0;  // Hold for 5 seconds to wipe the saved settings.
@@ -65,14 +65,16 @@ public:
 // needs are created, in setup().
 TouchScreen* touch = nullptr;            // Android, Windows
 USBHIDAbsoluteMouse* mouse = nullptr;    // iPhone (with AssistiveTouch), Windows
-USBHIDConsumerControl* media = nullptr;  // Android: Home key
-USBHIDKeyboard keyboard;
+USBHIDConsumerControl* media = nullptr;  // Media keys: Home on Android, on-screen keyboard key on iPhone
+USBHIDKeyboard* keyboardDev = nullptr;   // Not created when the keyboard is switched off (KEYBOARD off)
+#define keyboard (*keyboardDev)
 USBHID hidState;
 WebServer server(80);
 Preferences prefs;
 
 Target target = IPHONE;
 String wifiName, wifiPassword, token;
+bool keyboardOn = true;  // off: the board is a pointer only, so the phone keeps its on-screen keyboard
 bool setupMode = false;  // true while the board runs its own Wi-Fi network for setup
 float pointerX = 0.5f, pointerY = 0.5f;  // where the mouse pointer was last put
 
@@ -92,6 +94,7 @@ void saveSettings() {
   prefs.putString("pass", wifiPassword);
   prefs.putString("token", token);
   prefs.putUChar("target", target);
+  prefs.putBool("kbd", keyboardOn);
 }
 
 // ---- Pointer and finger movement -------------------------------------------------------
@@ -168,7 +171,7 @@ void doSwipe(float x1, float y1, float x2, float y2, bool human) {
 }
 
 void doHome() {
-  if (target == ANDROID) {
+  if (target == ANDROID || (!keyboardDev && media)) {  // Also the iPhone way while the keyboard is off.
     media->press(CONSUMER_CONTROL_HOME);  // The Home key on media keyboards.
     delay(60);
     media->release();
@@ -192,6 +195,7 @@ String statusLine() {
   if (!setupMode) { s += " rssi="; s += WiFi.RSSI(); }
   // USB detail for troubleshooting: connected = a host has seen the board, mounted = the host
   // has set it up, suspended = the host has paused the port (some phones do this when locked).
+  s += keyboardOn ? " keyboard=on" : " keyboard=off";
   s += " mounted="; s += tud_mounted() ? 1 : 0;
   s += " suspended="; s += tud_suspended() ? 1 : 0;
   s += " connected="; s += tud_connected() ? 1 : 0;
@@ -201,8 +205,18 @@ String statusLine() {
 // args: values in order. Returns the reply line.
 String run(const String& cmd, const String* a, int n, bool human) {
   if (cmd == "status") return statusLine();
-  bool needsUsb = cmd == "tap" || cmd == "swipe" || cmd == "type" || cmd == "home" || cmd == "back" || cmd == "point" || cmd == "click" || cmd == "key";
+  bool needsUsb = cmd == "tap" || cmd == "swipe" || cmd == "type" || cmd == "home" || cmd == "back" || cmd == "point" || cmd == "click" || cmd == "key" || cmd == "media";
   if (needsUsb && !hidState.ready()) return "err usb not connected";
+  bool needsKeyboard = cmd == "type" || cmd == "back" || cmd == "key" || (cmd == "home" && !media);
+  if (needsKeyboard && !keyboardDev) return "err keyboard is off";
+  if (cmd == "media" && n >= 1) {  // Consumer-page usage code, e.g. 184 = Eject, which shows or hides the iPhone on-screen keyboard
+    int usage = a[0].toInt();
+    if (!media || usage < 1 || usage > 1023) return "err media";
+    media->press(usage);
+    delay(60);
+    media->release();
+    return "ok media";
+  }
   if (cmd == "tap" && n >= 2) { doTap(a[0].toFloat(), a[1].toFloat(), n >= 3 ? a[2].toInt() : 0, human); return "ok tap"; }
   if (cmd == "swipe" && n >= 4) { doSwipe(a[0].toFloat(), a[1].toFloat(), a[2].toFloat(), a[3].toFloat(), human); return "ok swipe"; }
   if (cmd == "type" && n >= 1) { keyboard.print(a[0]); return "ok type"; }
@@ -237,6 +251,7 @@ static const Route ROUTES[] = {
   {"/tap", {"x", "y", "hold", nullptr}}, {"/swipe", {"x1", "y1", "x2", "y2"}}, {"/type", {"text", nullptr, nullptr, nullptr}},
   {"/home", {nullptr, nullptr, nullptr, nullptr}}, {"/back", {nullptr, nullptr, nullptr, nullptr}}, {"/point", {"x", "y", nullptr, nullptr}},
   {"/click", {"x", "y", "button", nullptr}}, {"/key", {"usage", "mods", nullptr, nullptr}}, {"/status", {nullptr, nullptr, nullptr, nullptr}},
+  {"/media", {"usage", nullptr, nullptr, nullptr}},
 };
 
 void handleCommand() {
@@ -302,6 +317,14 @@ String serialCommand(String line) {
   int sp = line.indexOf(' ');
   String cmd = sp < 0 ? line : line.substring(0, sp), rest = sp < 0 ? "" : line.substring(sp + 1);
   cmd.toLowerCase();
+  bool human = true;
+  if (cmd == "fast") {  // FAST tap 0.5 0.5: the pointer goes straight to the spot, for quick typing on the on-screen keyboard
+    human = false;
+    sp = rest.indexOf(' ');
+    cmd = sp < 0 ? rest : rest.substring(0, sp);
+    rest = sp < 0 ? "" : rest.substring(sp + 1);
+    cmd.toLowerCase();
+  }
   if (cmd == "token") {
     if (rest == "new") { token = newToken(); saveSettings(); }
     return "token " + token;
@@ -310,6 +333,14 @@ String serialCommand(String line) {
     for (int i = 0; i < 3; i++)
       if (rest == TARGET_NAMES[i]) { target = (Target)i; saveSettings(); Serial.println("ok target, restarting"); delay(200); ESP.restart(); }
     return "err target: iphone, android or windows";
+  }
+  if (cmd == "keyboard") {  // KEYBOARD off: pointer only. Some apps hide their text box while a hardware keyboard is attached.
+    if (rest != "on" && rest != "off") return String("keyboard ") + (keyboardOn ? "on" : "off");
+    keyboardOn = rest == "on";
+    saveSettings();
+    Serial.println("ok keyboard, restarting");
+    delay(200);
+    ESP.restart();
   }
   if (cmd == "wifi") {
     int tab = rest.indexOf('\t');
@@ -329,7 +360,7 @@ String serialCommand(String line) {
     a[n++] = s < 0 ? rest : rest.substring(0, s);
     rest = s < 0 ? "" : rest.substring(s + 1);
   }
-  return run(cmd, a, n, true);
+  return run(cmd, a, n, human);
 }
 
 void pollSerial() {
@@ -356,12 +387,13 @@ void setup() {
   wifiPassword = prefs.getString("pass", "");
   token = prefs.getString("token", "");
   target = (Target)constrain((int)prefs.getUChar("target", IPHONE), 0, 2);
+  keyboardOn = prefs.getBool("kbd", true);
   if (token.length() == 0) { token = newToken(); prefs.putString("token", token); }
 
   if (target != IPHONE) { touch = new TouchScreen(); touch->begin(); }
   if (target != ANDROID) { mouse = new USBHIDAbsoluteMouse(); mouse->begin(); }
-  if (target == ANDROID) { media = new USBHIDConsumerControl(); media->begin(); }
-  keyboard.begin();
+  if (target != WINDOWS) { media = new USBHIDConsumerControl(); media->begin(); }
+  if (keyboardOn) { keyboardDev = new USBHIDKeyboard(); keyboardDev->begin(); }
   USB.productName("3DGo HID Bridge");
   USB.manufacturerName("3DGo");
   // Self powered, with remote wakeup. An iPhone refuses a bus-powered accessory that asks for
