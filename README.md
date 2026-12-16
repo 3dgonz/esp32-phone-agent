@@ -16,10 +16,11 @@ The full write-up, with the reasons behind each choice, is on our blog: [Let an 
 
 - Same commands as below, plus `/status`, `/click` (mouse click, iPhone and Windows) and `/key` (one key by USB usage code).
 - The pointer follows a slightly curved, eased path like a hand. Add `human=0` to jump straight there.
+- `STATUS` also reports the USB state (`mounted`, `suspended`, `connected`), which helps when the phone doesn't respond.
 - Every command also works on the COM port, one per line, with no token: `TAP 0.5 0.5`, `TYPE kia ora`, `STATUS`. Setup by cable: `WIFI name<tab>password`, `TARGET iphone|android|windows`, `TOKEN`, `TOKEN NEW`, `RESET`.
 - `tools/phone.py` works with it unchanged.
 
-Compile it with the same board options as `phone_bridge`. Status on 16 December 2026: setup, Wi-Fi, token checks and the COM port commands are tested on the YD-ESP32-23. The USB input side of this build has **not yet been tested on a phone or PC**; the Android path is the same as the tested `phone_bridge` build.
+Compile it with the same board options as `phone_bridge`. Status on 16 December 2026: setup, Wi-Fi, token checks and the COM port commands are tested on the YD-ESP32-23. The iPhone path was tested on 16 December 2026 (see Test status). The Android path is the same as the tested `phone_bridge` build. The Windows path has **not yet been tested**.
 
 We sell it flashed and cased as the [ESP32-S3 USB HID Bridge Kit](https://3dgo.co.nz/products/esp32-s3-usb-hid-bridge-kit/). The iPhone guide is in [docs/iphone-guide.html](docs/iphone-guide.html).
 
@@ -28,7 +29,7 @@ We sell it flashed and cased as the [ESP32-S3 USB HID Bridge Kit](https://3dgo.c
 | | Status |
 |---|---|
 | **Android** | Tested on 12 December 2026 on a Lenovo Legion Tab (TB323FU), Android 16. Tap, long press, swipe, typing, Home and Back all work. Touches land on the exact pixel sent. |
-| **iPhone** | Compiles, but **not yet tested on an iPhone**. It uses an absolute USB mouse with AssistiveTouch, following [community reports](https://github.com/onehumanbeing/esp32-iphone-agent/issues/98). Reports and fixes are welcome. |
+| **iPhone** | Tested on 16 December 2026 on an iPhone 12 (Lightning to USB adapter) with `hid_bridge` 1.0.1. Tap, long press, swipe, pointer moves, typing and Home all work, over Wi-Fi and the COM port. Back (Esc) does nothing on iOS. Typing needs the iPhone keyboard set to English: with a Chinese keyboard the text waits in the candidate bar. The bridge can wake the screen and swipe up, but it can't get past Face ID or the passcode, so set Auto-Lock to Never. It uses an absolute USB mouse with AssistiveTouch, following [community reports](https://github.com/onehumanbeing/esp32-iphone-agent/issues/98). |
 
 **Why the two builds differ:** in our testing, Android ignored an absolute USB mouse completely, and it treated a plain one-finger digitizer as a touchpad. So the Android build describes the board as a standard multi-touch screen. Android then puts each touch exactly where you send it. Cmd+H didn't go Home on Android either, so the Android build uses the Home key found on media keyboards.
 

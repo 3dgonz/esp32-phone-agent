@@ -19,7 +19,7 @@ img { width: 62mm; float: right; margin: 0 0 3mm 6mm; }
 </style></head><body>
 <img src="hid-bridge.png" alt="">
 <h1>3DGo HID Bridge</h1>
-<p class="lead">iPhone setup guide · firmware 1.0.0</p>
+<p class="lead">iPhone setup guide · firmware 1.0.1</p>
 <p>The bridge plugs into your iPhone and shows up as a USB mouse and keyboard. Your computer, or an AI agent running on it, sends it taps, swipes and text over Wi-Fi. There's no app to install and no jailbreak.</p>
 
 <h2>What you need</h2>
@@ -52,7 +52,7 @@ img { width: 62mm; float: right; margin: 0 0 3mm 6mm; }
 <ol>
 <li>Open <strong>Settings &gt; Accessibility &gt; Touch &gt; AssistiveTouch</strong> and turn it on. A round pointer appears when the bridge is plugged in. This pointer is how the bridge taps.</li>
 <li>Keep the phone in <strong>portrait</strong>. Turn on Portrait Orientation Lock in Control Centre.</li>
-<li>For long sessions, set <strong>Settings &gt; Display &amp; Brightness &gt; Auto-Lock</strong> to Never and keep the phone on charge.</li>
+<li>Set <strong>Settings &gt; Display &amp; Brightness &gt; Auto-Lock</strong> to Never and keep the phone on charge. Once the phone locks, the bridge can't get past Face ID or the passcode.</li>
 <li>If iOS asks whether to allow the accessory, tap <strong>Allow</strong>.</li>
 </ol>
 
@@ -76,7 +76,7 @@ curl "http://192.168.1.50/home?token=YOUR_TOKEN"</pre>
 <tr><td><code>/tap</code></td><td><code>x</code>, <code>y</code>, optional <code>hold</code> (ms)</td><td>Tap. <code>hold=800</code> makes a long press</td></tr>
 <tr><td><code>/swipe</code></td><td><code>x1</code>, <code>y1</code>, <code>x2</code>, <code>y2</code></td><td>Drag from one point to another</td></tr>
 <tr><td><code>/point</code></td><td><code>x</code>, <code>y</code></td><td>Move the pointer without tapping</td></tr>
-<tr><td><code>/type</code></td><td><code>text</code></td><td>Type into the focused field. ASCII, US keyboard layout</td></tr>
+<tr><td><code>/type</code></td><td><code>text</code></td><td>Type into the focused field. ASCII, English (US) keyboard</td></tr>
 <tr><td><code>/key</code></td><td><code>usage</code>, optional <code>mods</code></td><td>One key by USB usage code, e.g. 40 is Enter</td></tr>
 <tr><td><code>/home</code></td><td></td><td>Cmd+H, which goes to the Home Screen</td></tr></table>
 <p>The pointer moves like a hand: along a slight curve, slow at the start and end. Add <code>&amp;human=0</code> to any command to jump straight there instead.</p>
@@ -92,6 +92,8 @@ curl "http://192.168.1.50/home?token=YOUR_TOKEN"</pre>
 <tr><td><code>err token</code></td><td>The token is missing or wrong. Read it again on the setup page, or send <code>TOKEN</code> on the COM port.</td></tr>
 <tr><td><code>err usb not connected</code></td><td>The USB port isn't plugged into the phone, the cable is charge-only, or the phone is locked. Use a data cable, not a charge-only one.</td></tr>
 <tr><td>No pointer on the iPhone</td><td>Turn AssistiveTouch on. With a Lightning iPhone, check the adapter is a USB (camera) adapter, not a charging-only one.</td></tr>
+<tr><td>A tap opens a grey menu</td><td>The AssistiveTouch menu button is in the way. Drag it to a spot you don't need to tap.</td></tr>
+<tr><td>Typed text is wrong or waits in a bar</td><td>Switch the iPhone keyboard to English (US). With a Chinese keyboard the letters wait in the candidate bar.</td></tr>
 <tr><td>Taps land in the wrong place</td><td>Keep the phone in portrait. Check you're working out positions from the phone picture only, not the whole mirror window.</td></tr>
 <tr><td>Can't find the bridge on Wi-Fi</td><td>It only joins 2.4 GHz networks. Hold BOOT for 5 seconds and set it up again.</td></tr></table>
 

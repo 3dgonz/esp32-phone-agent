@@ -7,6 +7,7 @@
 #include <WebServer.h>
 #include <Preferences.h>
 #include "USB.h"
+#include "tusb.h"
 #include "USBHID.h"
 #include "USBHIDMouse.h"
 #include "USBHIDKeyboard.h"
@@ -16,7 +17,7 @@
 #error Select USB Mode "USB-OTG (TinyUSB)" and USB CDC On Boot "Disabled"
 #endif
 
-#define FW_VERSION "1.0.0"
+#define FW_VERSION "1.0.1"
 enum Target : uint8_t { IPHONE = 0, ANDROID = 1, WINDOWS = 2 };
 static const char* const TARGET_NAMES[] = {"iphone", "android", "windows"};
 static const int BOOT_BUTTON = 0;  // Hold for 5 seconds to wipe the saved settings.
@@ -189,6 +190,11 @@ String statusLine() {
   s += setupMode ? " wifi=setup ip=" : " wifi=joined ip=";
   s += (setupMode ? WiFi.softAPIP() : WiFi.localIP()).toString();
   if (!setupMode) { s += " rssi="; s += WiFi.RSSI(); }
+  // USB detail for troubleshooting: connected = a host has seen the board, mounted = the host
+  // has set it up, suspended = the host has paused the port (some phones do this when locked).
+  s += " mounted="; s += tud_mounted() ? 1 : 0;
+  s += " suspended="; s += tud_suspended() ? 1 : 0;
+  s += " connected="; s += tud_connected() ? 1 : 0;
   return s;
 }
 
@@ -358,6 +364,9 @@ void setup() {
   keyboard.begin();
   USB.productName("3DGo HID Bridge");
   USB.manufacturerName("3DGo");
+  // Self powered, with remote wakeup. An iPhone refuses a bus-powered accessory that asks for
+  // 500 mA ("accessory uses too much power"), so the board must not describe itself that way.
+  USB.usbAttributes(0x80 | 0x40 | 0x20);
   USB.begin();
 
   led(0, 0, 30);  // blue: starting or in setup
