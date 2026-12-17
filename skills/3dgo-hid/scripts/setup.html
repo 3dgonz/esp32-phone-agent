@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3DGO HID · Local USB setup</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f3ef;color:#21221e;font:16px/1.45 system-ui,sans-serif;margin:0}
+main{max-width:490px;padding:24px 16px;margin:3vh auto}header{display:flex;justify-content:space-between;align-items:center;margin:0 3px 20px;font-weight:800}b{color:#c62622}
+small{font-size:13px;font-weight:550;color:#27624c}
+article{border-radius:18px;border:1px solid #deded8;padding:clamp(18px,5vw,32px);background:white;box-shadow:0 12px 32px #382e1a08}
+h1{font-size:29px;line-height:1.18;letter-spacing:-.04em;margin:0 0 10px}p{margin:0 0 20px;color:#535753;font-size:15px}
+label{display:block;font-size:14px;font-weight:600;margin-top:16px}
+input,select,button{font:inherit;width:100%;background:white;color:inherit;border:1px solid #babcb6;border-radius:9px;padding:11px 12px;margin-top:6px}
+button{background:#bc241f;color:white;border:none;font-weight:650;margin-top:24px;cursor:pointer;padding:14px}button:disabled{opacity:.7}footer{margin:16px;font-size:13px;color:#646860;text-align:center}output{display:block;margin-top:12px;color:#9a261d}output:empty{display:none}code{font-size:19px;color:#226444}input:focus,select:focus{outline:2px solid #b72a24}
+</style>
+<main><header><span><b>3DGO</b> HID</span><small>● COM connected</small></header>
+<article><form id="setup" method="post">
+<h1>Connect to Wi-Fi</h1><p>Use the same home network as this computer. Leave the COM cable connected.</p>
+<label for="ssid">Network name · 2.4 GHz</label><input list="options" name="ssid" id="ssid" maxlength="32" placeholder="Choose or enter a network" autocomplete="off" required>
+<datalist id="options">%%OPTIONS%%</datalist>
+<label for="pass">Wi-Fi password</label><input type="password" name="pass" id="pass" maxlength="63" minlength="8" autocomplete="off">
+<label for="target">Device to control</label><select id="target" name="target"><option value="iphone">iPhone / iPad</option><option value="android">Android</option><option value="windows">Windows PC</option></select>
+<button id="save">Connect and verify</button><output id="msg" role="status"></output></form>
+<div id="done" hidden><h1>You're connected</h1><p>Device address<br><code id="ip"></code></p><p>Access is saved on this computer. Plug the port marked USB into the device you want to control. Once it supplies power, unplug COM.</p><small>✓ Wi-Fi verified · You can close this tab</small></div></article>
+<footer>Local setup · Your password goes to the bridge over USB.</footer></main>
+<script>
+const el=id=>document.getElementById(id);
+el('target').value='%%TARGET%%';
+el('setup').onsubmit=async e=>{
+ e.preventDefault();el('save').disabled=true;el('msg').textContent='Joining Wi-Fi and checking the connection…';
+ try{
+  const resp=await fetch(location.pathname,{method:'POST',body:new URLSearchParams(new FormData(e.target))});
+  const message=await resp.text();if(!resp.ok){el('msg').textContent=message;return}
+  el('ip').textContent=message;el('setup').hidden=true;el('done').hidden=false;
+ }catch{el('msg').textContent='Local setup closed. Ask your agent to run setup again.'}
+ finally{el('pass').value='';el('save').disabled=false}
+};
+</script></html>

@@ -12,13 +12,17 @@ The full write-up, with the reasons behind each choice, is on our blog: [Let an 
 
 ## Quick setup and agent skill
 
-[Print four monochrome setup cards on A4](https://3dgo.co.nz/guides/3dgo-hid-quick-start-a4.pdf) or [open one card](https://3dgo.co.nz/guides/3dgo-hid-quick-start-single.pdf). Join the kit hotspot before scanning the QR code.
+1. Plug **COM** into the computer with a USB data cable. Open [hid.3dgo.co.nz](https://hid.3dgo.co.nz/) and paste the setup prompt into Codex or Claude Code. The [45-second walkthrough](https://hid.3dgo.co.nz/setup.mp4) shows the process.
+2. Use the local browser form to choose your 2.4 GHz network and target. Already connected? The helper skips the form. It reads the IP and token over COM, checks Wi-Fi and saves access in `~/.3dgo-hid/bridge.json`. Use a trusted network because commands use HTTP. Keep passwords and tokens out of chat.
+3. Connect **USB** to the target. When it supplies power, unplug COM. Enable AssistiveTouch for iPhone. Mirrored screen capture needs Pillow and a visible phone window, or use authorised Android ADB.
 
-[Download the skill ZIP](https://3dgo.co.nz/downloads/3dgo-hid-skill.zip) or copy [skills/3dgo-hid](skills/3dgo-hid) into `~/.agents/skills/` for Codex or `~/.claude/skills/` for Claude Code. From the copied folder run `python3 scripts/bridge.py setup` in your own terminal (Python 3.9+). Use a trusted network. The token is stored in `~/.3dgo-hid/bridge.json` and commands use HTTP. Start a new session and ask `$3dgo-hid` (Codex) or `/3dgo-hid` (Claude Code) to check the connection without sending input. Screen capture requires an authorised ADB connection or a visible mirror and Pillow.
+For manual installation, [download the ZIP](https://hid.3dgo.co.nz/3dgo-hid-skill.zip) or copy [skills/3dgo-hid](skills/3dgo-hid) into `~/.agents/skills/` for Codex or `~/.claude/skills/` for Claude Code. From that folder use a Python 3.9+ environment with `pyserial==3.5` and run `python3 scripts/bridge.py setup`. Restart the agent session. Ask `$3dgo-hid` (Codex) or `/3dgo-hid` (Claude Code) to check the connection without sending input.
+
+[Print four cards on A4](https://hid.3dgo.co.nz/3dgo-hid-quick-start-a4.pdf) · [Single card](https://hid.3dgo.co.nz/3dgo-hid-quick-start-single.pdf) · [iPhone guide](https://hid.3dgo.co.nz/3dgo-hid-bridge-iphone-guide.pdf)
 
 ## Ready-made kit and the no-compile firmware
 
-`firmware/hid_bridge` is one firmware for **iPhone, Android and Windows**. [Download firmware 1.0.4](https://github.com/3dgonz/esp32-phone-agent/releases/tag/v1.0.4) and read the [setup and LED guide](docs/hid-bridge-1.0.4.md). When the light flashes red, join `3DGo-HID-xxxx` with the setup password on the label. If you upgraded an older board, send `SETUPKEY` over COM at 115200 baud to get the password. Scan the QR code in the [iPhone guide](https://3dgo.co.nz/guides/3dgo-hid-bridge-iphone-guide.pdf) or open http://192.168.4.1/ while on the hotspot. Enter your 2.4 GHz Wi-Fi details, select the target, copy the private token and save. Flashing yellow means connecting. Steady green means the bridge has joined Wi-Fi.
+`firmware/hid_bridge` supports **iPhone, Android and Windows**. [Download firmware 1.0.4](https://github.com/3dgonz/esp32-phone-agent/releases/tag/v1.0.4). For backup hotspot setup only, read the [firmware 1.0.4 guide](docs/hid-bridge-1.0.4.md). The QR on the new cards opens the online guide.
 
 - Same commands as below, plus `/status`, `/click` (mouse click, iPhone and Windows) and `/key` (one key by USB usage code).
 - The pointer follows a slightly curved, eased path like a hand. Add `human=0` to jump straight there.

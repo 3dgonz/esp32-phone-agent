@@ -11,9 +11,12 @@ Start with `python3 scripts/bridge.py status`. For a connection check, report fi
 
 ## First connection
 
-If setup is missing, direct the owner to run `python3 scripts/bridge.py setup` in their own terminal in this folder. The computer and bridge need to be on the same trusted network. The default is `3dgo-hid.local`. If that fails use the bridge's IP from COM `STATUS` at 115200 baud. The owner enters the private access token at the hidden prompt. Do not request it in chat, read the saved config or print token-bearing URLs. The token is stored locally in `~/.3dgo-hid/bridge.json`. The firmware uses plain HTTP.
+Use the COM cable first. If asked for setup, do not send input or change firmware. Ask the owner to plug **COM** into this computer, with a USB data cable. Leave the USB port unplugged until setup finishes. Use Python 3.9+ with pyserial 3.5 in an isolated environment. Run `python3 scripts/bridge.py setup` (on Windows use the environment's python.exe). Allow up to 11 minutes. If there are multiple serial adapters, confirm the right port and pass `--port COM4` or its equivalent. Do not probe unrelated devices.
 
-For a flashing red LED, join the labelled hotspot and open http://192.168.4.1/ while connected. Choose the target, copy the token privately and save. Return to the home network when green. See [3DGo setup and downloads](https://3dgo.co.nz/products/esp32-s3-usb-hid-bridge-kit/).
+- If already joined, the helper retrieves the address and credential over COM. Otherwise it opens a one-time browser form on 127.0.0.1. Tell the owner promptly to use that form and wait for completion. Never inspect the populated form or collect passwords or tokens in chat, logs, screenshots or command arguments. The owner chooses the 2.4 GHz Wi-Fi and target. Windows network suggestions depend on Wi-Fi permissions. A wired desktop can enter the name manually.
+- Run `python3 scripts/bridge.py status` after setup. Report the verified IP and device. A disconnected USB target is expected at this stage. Connect **USB** to the target before removing COM, so the board stays powered. Check status again before any input. iPhone requires AssistiveTouch. COM is optional after successful setup.
+- Reconnect COM and run setup again if the IP changes and automatic name resolution fails. Only use `setup --change-wifi` when the owner requests changing the saved Wi-Fi or target. Use a trusted LAN. Commands use HTTP. Local access is stored in `~/.3dgo-hid/bridge.json`; do not display it. Running setup for another device replaces this computer's saved bridge.
+- Optional wireless fallback for 1.0.5-dev with pairing support only: run `python3 scripts/bridge.py pair` after the owner requests pairing. This replaces the existing wireless pairing. Ask them to tap BOOT briefly only during the requested blue flash, within 60 seconds. Holding it five seconds resets the bridge. Firmware 1.0.4 uses COM setup instead.
 
 ## Observe, act, check
 

@@ -2,6 +2,8 @@
 
 ## First connection
 
+For the quickest start, connect COM to your computer and use the [setup prompt](https://hid.3dgo.co.nz/). The printed QR code opens that guide. The following steps are the optional hotspot method.
+
 1. Power the kit and wait for the flashing red light. Join the **3DGo-HID-xxxx** network using the setup password printed on your kit. Stay connected if the phone warns that this network has no internet.
 2. Open **http://192.168.4.1/** in a browser. Copy the access token to a private place for the controller. The setup password and the access token serve different purposes.
 3. Enter your 2.4 GHz network name and password, choose the target device, then select **Save and restart**.

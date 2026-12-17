@@ -4,6 +4,9 @@ import getpass
 import http.client
 import ipaddress
 import json
+import secrets
+import time
+import hmac
 import os
 from pathlib import Path
 import re
@@ -58,7 +61,94 @@ def save(name, data):
     os.replace(f.name, name)
 
 
-def setup():
+def exchange(host, path, data=None, headers=None):
+    conn = http.client.HTTPConnection(address(host), timeout=1.5)
+    try:
+        conn.request("GET" if data is None else "POST", path, data, headers or {})
+        reply = conn.getresponse()
+        return reply.status, reply.read(128).decode("ascii", "replace").strip()
+    except (OSError, http.client.HTTPException):
+        return 0, ""
+    finally:
+        conn.close()
+
+
+def discover():
+    hosts = set()
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        for _ in range(2):
+            try:
+                sock.sendto(b"3DGO-FIND-HID", ("255.255.255.255", 39417))
+            except OSError:
+                break
+            deadline = time.monotonic() + .65
+            while time.monotonic() < deadline:
+                sock.settimeout(max(.01, deadline - time.monotonic()))
+                try:
+                    data, (host, port) = sock.recvfrom(128)
+                except socket.timeout:
+                    break
+                if (port == 39417 and re.fullmatch(rb"3DGo-HID-[A-F0-9]{4}", data)
+                        and any(ipaddress.ip_address(host) in net for net in NETWORKS)):
+                    hosts.add(host)
+    if not hosts:
+        try:
+            hosts.add(address("3dgo-hid.local"))
+        except (OSError, ValueError, SystemExit):
+            pass
+    return sorted(hosts)
+
+
+def matches(config, host):
+    nonce = secrets.token_hex(12)
+    code, reply = exchange(host, "/identity?nonce=" + nonce)
+    proof = hmac.new(config["token"].encode(), nonce.encode(), "sha256").hexdigest()
+    return code == 200 and hmac.compare_digest(reply, config["device"] + " " + proof)
+
+
+def locate(config):
+    if matches(config, config["host"]):
+        return
+    for host in discover():
+        if matches(config, host):
+            config["host"] = host
+            save(CONFIG, json.dumps(config).encode())
+            return
+    raise SystemExit("Paired bridge not found. Check the green light and same network. Pair again if reset.")
+
+
+def pair(suffix):
+    choices = []
+    for host in discover():
+        code, name = exchange(host, "/identity")
+        if code == 200 and re.fullmatch(r"3DGo-HID-[A-F0-9]{4}", name):
+            if not suffix or name.endswith("-" + suffix.upper()):
+                choices.append((host, name))
+    if not choices:
+        raise SystemExit("No bridge found. Check firmware 1.0.5-dev or later, green light and same LAN. Check guest isolation and local network permissions.")
+    if len(choices) > 1:
+        raise SystemExit("Multiple bridges. Run pair with the last four characters of the hotspot name: "
+                         + ", ".join(name for _, name in choices))
+    host, name = choices[0]
+    config = dict(host=host, device=name, token=secrets.token_hex(12))
+    code, _ = exchange(host, "/pair", urlencode({"key": config["token"]}),
+                       {"Content-Type": "application/x-www-form-urlencoded", "X-3DGO-Pair": name})
+    if code != 202:
+        raise SystemExit("Pairing did not start. Do not press BOOT. Wait for green and try again.")
+    print("Found " + name + ". While flashing blue, briefly press BOOT once within 60 seconds. Do not hold.", flush=True)
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline:
+        time.sleep(.8)
+        if matches(config, host):
+            status = request(config, "status", {})
+            save(CONFIG, json.dumps(config).encode())
+            print("Paired " + name + ". " + status)
+            return
+    raise SystemExit("Pairing timed out. Run pair again when the LED is green.")
+
+
+def manual():
     if not sys.stdin.isatty():
         raise SystemExit("Run setup yourself in an interactive terminal.")
     host = input("Bridge IP or Enter for 3dgo-hid.local: ").strip() or "3dgo-hid.local"
@@ -108,8 +198,12 @@ def fraction(value):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("setup", "status", "home", "back"):
+    usb = sub.add_parser("setup")
+    usb.add_argument("--port")
+    usb.add_argument("--change-wifi", action="store_true")
+    for name in ("manual", "status", "home", "back"):
         sub.add_parser(name)
+    sub.add_parser("pair").add_argument("suffix", nargs="?")
     shot = sub.add_parser("look")
     shot.add_argument("source", choices=("adb", "mirror"))
     shot.add_argument("region", nargs="*", type=int)
@@ -120,11 +214,18 @@ def main():
     sub.add_parser("type").add_argument("text")
     args = parser.parse_args()
     cmd = args.command
+    if cmd == "pair":
+        return pair(args.suffix)
     if cmd == "setup":
-        return setup()
+        import usb_setup
+        return usb_setup.run(args.port, args.change_wifi)
+    if cmd == "manual":
+        return manual()
     if not CONFIG.is_file():
-        raise SystemExit("Run scripts/bridge.py setup in your own terminal first.")
+        raise SystemExit("Connect COM and run scripts/bridge.py setup first.")
     config = json.loads(CONFIG.read_text())
+    if "device" in config:
+        locate(config)
     status = request(config, "status", {})
     if cmd == "status":
         return print(status)
