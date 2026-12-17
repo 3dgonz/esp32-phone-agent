@@ -1,0 +1,4 @@
+interface:
+  display_name: "3DGo HID Bridge"
+  short_description: "Check and control a phone with a 3DGo HID Bridge"
+  default_prompt: "Use $3dgo-hid to check my bridge connection without sending any input."

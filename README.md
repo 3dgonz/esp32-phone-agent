@@ -10,6 +10,12 @@ Let an AI agent use a real **Android phone or iPhone** through a $20 ESP32-S3 bo
 
 The full write-up, with the reasons behind each choice, is on our blog: [Let an AI agent use your phone with an ESP32-S3](https://3dgo.co.nz/blog/esp32-s3-iphone-ai-agent-usb-hid/).
 
+## Quick setup and agent skill
+
+[Print four monochrome setup cards on A4](https://3dgo.co.nz/guides/3dgo-hid-quick-start-a4.pdf) or [open one card](https://3dgo.co.nz/guides/3dgo-hid-quick-start-single.pdf). Join the kit hotspot before scanning the QR code.
+
+[Download the skill ZIP](https://3dgo.co.nz/downloads/3dgo-hid-skill.zip) or copy [skills/3dgo-hid](skills/3dgo-hid) into `~/.agents/skills/` for Codex or `~/.claude/skills/` for Claude Code. From the copied folder run `python3 scripts/bridge.py setup` in your own terminal (Python 3.9+). Use a trusted network. The token is stored in `~/.3dgo-hid/bridge.json` and commands use HTTP. Start a new session and ask `$3dgo-hid` (Codex) or `/3dgo-hid` (Claude Code) to check the connection without sending input. Screen capture requires an authorised ADB connection or a visible mirror and Pillow.
+
 ## Ready-made kit and the no-compile firmware
 
 `firmware/hid_bridge` is one firmware for **iPhone, Android and Windows**. [Download firmware 1.0.4](https://github.com/3dgonz/esp32-phone-agent/releases/tag/v1.0.4) and read the [setup and LED guide](docs/hid-bridge-1.0.4.md). When the light flashes red, join `3DGo-HID-xxxx` with the setup password on the label. If you upgraded an older board, send `SETUPKEY` over COM at 115200 baud to get the password. Scan the QR code in the [iPhone guide](https://3dgo.co.nz/guides/3dgo-hid-bridge-iphone-guide.pdf) or open http://192.168.4.1/ while on the hotspot. Enter your 2.4 GHz Wi-Fi details, select the target, copy the private token and save. Flashing yellow means connecting. Steady green means the bridge has joined Wi-Fi.
