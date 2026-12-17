@@ -2,9 +2,9 @@
 <html lang="en-NZ"><head><meta charset="utf-8"><title>3DGo HID Bridge: iPhone setup guide</title>
 <style>
 @page { size: A4; margin: 16mm 16mm 18mm; }
-body { font: 10.5pt/1.5 -apple-system, "Helvetica Neue", Arial, sans-serif; color: #1c2a21; }
+body { font: 10.5pt/1.37 -apple-system, "Helvetica Neue", Arial, sans-serif; color: #1c2a21; }
 h1 { font-size: 24pt; margin: 0 0 2mm; letter-spacing: -.02em; }
-h2 { font-size: 14pt; margin: 7mm 0 2mm; padding-top: 2mm; border-top: 1.5pt solid #c9151f; break-after: avoid; }
+h2 { font-size: 14pt; margin: 5mm 0 2mm; padding-top: 2mm; border-top: 1.5pt solid #c9151f; break-after: avoid; }
 h3 { font-size: 11pt; margin: 4mm 0 1mm; break-after: avoid; }
 p, ul, ol, table { margin: 0 0 2.5mm; } ol, ul { padding-left: 5.5mm; } li { margin-bottom: 1mm; }
 .lead { font-size: 12pt; color: #3f4b39; }
@@ -14,13 +14,15 @@ table { border-collapse: collapse; width: 100%; break-inside: avoid; }
 th, td { text-align: left; vertical-align: top; padding: 1.5mm 2mm; border-bottom: .5pt solid #d8dbd0; }
 th { background: #f6f5ee; }
 .note { background: #fff4ec; border-left: 3pt solid #c2410c; padding: 2.5mm 3mm; break-inside: avoid; }
-.foot { margin-top: 8mm; font-size: 9pt; color: #5f6a58; }
+.foot { margin-top: 3mm; font-size: 9pt; color: #5f6a58; }
 img { width: 62mm; float: right; margin: 0 0 3mm 6mm; }
+a {color:#125d49} .qr {width:36mm;margin:0 0 1mm 5mm}
+.next {break-before:page;margin-top:0} .lights td:first-child {width:35mm;font-weight:bold}
 </style></head><body>
 <img src="hid-bridge.png" alt="">
 <h1>3DGo HID Bridge</h1>
-<p class="lead">iPhone setup guide · firmware 1.0.1</p>
-<p>The bridge plugs into your iPhone and shows up as a USB mouse and keyboard. Your computer, or an AI agent running on it, sends it taps, swipes and text over Wi-Fi. There's no app to install and no jailbreak.</p>
+<p class="lead">iPhone setup guide · firmware 1.0.4</p>
+<p>The bridge works as a USB mouse and keyboard. Your computer can send taps, swipes and text over Wi-Fi. You don’t need an iPhone app or a jailbreak.</p>
 
 <h2>What you need</h2>
 <ul>
@@ -30,25 +32,22 @@ img { width: 62mm; float: right; margin: 0 0 3mm 6mm; }
 <li>A computer on the same Wi-Fi: Mac, Windows or Linux.</li>
 </ul>
 
-<h2>The two ports</h2>
-<table><tr><th>Label</th><th>Goes to</th><th>What it does</th></tr>
-<tr><td><strong>USB</strong></td><td>Your iPhone</td><td>Mouse and keyboard input. Also powers the bridge.</td></tr>
-<tr><td><strong>COM</strong></td><td>Your computer (optional)</td><td>Status messages, setup and commands by cable.</td></tr></table>
-<p class="note"><strong>Check the labels before you send a command.</strong> If the USB port is plugged into your computer, the bridge becomes a mouse and keyboard on your computer.</p>
-
 <h2>1. Put the bridge on your Wi-Fi</h2>
+<a href="http://192.168.4.1/"><img class="qr" src="setup-qr.png" alt="Scan to open the bridge setup page"></a>
 <ol>
-<li>Plug the <strong>USB</strong> port into the iPhone (or any USB power).</li>
-<li>On a phone or laptop, join the Wi-Fi network <strong>3DGo-HID-xxxx</strong>. It has no password.</li>
-<li>Open <code>http://192.168.4.1/</code> in a browser.</li>
-<li>Enter your Wi-Fi name and password, and choose <strong>iPhone / iPad</strong> under “Device to control”.</li>
-<li><strong>Copy the access token</strong> shown on the page. Your computer needs it for every command.</li>
-<li>Tap <strong>Save and restart</strong>. The setup network disappears and the bridge joins your Wi-Fi.</li>
+<li>Connect the port marked USB to your iPhone. When the light flashes red, join <strong>3DGo-HID-xxxx</strong> with the setup password on your kit label. Stay connected even if your phone reports no internet.</li>
+<li><strong>Scan the QR code to open setup</strong> or tap <a href="http://192.168.4.1/">http://192.168.4.1/</a> on the device connected to the bridge.</li>
+<li>Enter your 2.4 GHz Wi-Fi name and password. Choose <strong>iPhone / iPad</strong>. Copy the private access token for your computer, then tap <strong>Save and restart</strong>.</li>
+<li>When the light turns green, rejoin your home Wi-Fi. Use <strong>3dgo-hid.local</strong> or find <strong>3dgo-hid</strong> in the router’s device list. Send <code>STATUS</code> over COM at 115200 baud to see the IP address.</li>
 </ol>
-<p>Find the bridge's address in your router's device list, where it shows as <strong>3dgo-hid</strong>. Or plug the COM port into a computer and read the line that starts with <code>BOOT</code> at 115200 baud.</p>
-<p>If the bridge can't join your Wi-Fi within 20 seconds, it starts the setup network again. To start over at any time, hold the <strong>BOOT</strong> pinhole button for 5 seconds.</p>
-
-<h2>2. Set up the iPhone</h2>
+<h3>What the status light means</h3>
+<table class="lights">
+<tr><td style="color:#a01b23">Flashing red</td><td>Setup hotspot ready. Join it to add or correct Wi-Fi details.</td></tr>
+<tr><td style="color:#865600">Flashing yellow</td><td>Connecting or reconnecting. After 20 seconds offline, setup opens.</td></tr>
+<tr><td style="color:#125d49">Steady green</td><td>Wi-Fi connected. The setup hotspot has closed.</td></tr></table>
+<p>Leave the hotspot to let the bridge retry saved Wi-Fi every 30 seconds. Holding BOOT for 5 seconds clears Wi-Fi and replaces the token. The label password stays valid.</p>
+<p class="note"><strong>Check the port labels.</strong> Use USB for the iPhone and COM for the computer. If you connect USB to your computer, the bridge controls your computer instead.</p>
+<h2 class="next">2. Set up the iPhone</h2>
 <ol>
 <li>Open <strong>Settings &gt; Accessibility &gt; Touch &gt; AssistiveTouch</strong> and turn it on. A round pointer appears when the bridge is plugged in. This pointer is how the bridge taps.</li>
 <li>Keep the phone in <strong>portrait</strong>. Turn on Portrait Orientation Lock in Control Centre.</li>
@@ -66,11 +65,11 @@ img { width: 62mm; float: right; margin: 0 0 3mm 6mm; }
 
 <h2>4. Send your first commands</h2>
 <p>Commands are plain web requests. Positions are fractions of the screen: <code>0,0</code> is top-left and <code>1,1</code> is bottom-right. Replace the address and token with yours.</p>
-<pre>curl "http://192.168.1.50/status?token=YOUR_TOKEN"
-curl "http://192.168.1.50/tap?token=YOUR_TOKEN&amp;x=0.5&amp;y=0.5"
-curl "http://192.168.1.50/swipe?token=YOUR_TOKEN&amp;x1=0.5&amp;y1=0.75&amp;x2=0.5&amp;y2=0.25"
-curl "http://192.168.1.50/type?token=YOUR_TOKEN&amp;text=kia%20ora"
-curl "http://192.168.1.50/home?token=YOUR_TOKEN"</pre>
+<pre>curl "http://3dgo-hid.local/status?token=YOUR_TOKEN"
+curl "http://3dgo-hid.local/tap?token=YOUR_TOKEN&amp;x=0.5&amp;y=0.5"
+curl "http://3dgo-hid.local/swipe?token=YOUR_TOKEN&amp;x1=0.5&amp;y1=0.75&amp;x2=0.5&amp;y2=0.25"
+curl "http://3dgo-hid.local/type?token=YOUR_TOKEN&amp;text=kia%20ora"
+curl "http://3dgo-hid.local/home?token=YOUR_TOKEN"</pre>
 <table><tr><th>Command</th><th>Parameters</th><th>What happens</th></tr>
 <tr><td><code>/status</code></td><td></td><td>Shows the target, USB and Wi-Fi state</td></tr>
 <tr><td><code>/tap</code></td><td><code>x</code>, <code>y</code>, optional <code>hold</code> (ms)</td><td>Tap. <code>hold=800</code> makes a long press</td></tr>
@@ -82,10 +81,16 @@ curl "http://192.168.1.50/home?token=YOUR_TOKEN"</pre>
 <p>The pointer moves like a hand: along a slight curve, slow at the start and end. Add <code>&amp;human=0</code> to any command to jump straight there instead.</p>
 <p>The same commands work by cable on the COM port, one per line, with no token: <code>TAP 0.5 0.5</code>, <code>SWIPE 0.5 0.75 0.5 0.25</code>, <code>TYPE kia ora</code>, <code>HOME</code>, <code>STATUS</code>.</p>
 
-<h2>5. Hand it to an AI agent</h2>
+<h2 class="next">5. Hand it to an AI agent</h2>
 <p>Our free tools on GitHub take a screenshot of the mirrored phone (<code>look.py</code>) and send actions (<code>phone.py</code>), plus instructions for agents such as Claude Code, Codex or OpenCode:</p>
 <p><a href="https://github.com/3dgonz/esp32-phone-agent">github.com/3dgonz/esp32-phone-agent</a></p>
 <p>Screenshots go to whichever AI provider you use, so keep private apps off the screen.</p>
+
+<h2>The two ports</h2>
+<table><tr><th>Label</th><th>Goes to</th><th>What it does</th></tr>
+<tr><td><strong>USB</strong></td><td>Your iPhone</td><td>Mouse and keyboard input. Also powers the bridge.</td></tr>
+<tr><td><strong>COM</strong></td><td>Your computer (optional)</td><td>Status messages, setup and commands by cable.</td></tr></table>
+
 
 <h2>If something's not right</h2>
 <table><tr><th>What you see</th><th>Try this</th></tr>
@@ -95,7 +100,7 @@ curl "http://192.168.1.50/home?token=YOUR_TOKEN"</pre>
 <tr><td>A tap opens a grey menu</td><td>The AssistiveTouch menu button is in the way. Drag it to a spot you don't need to tap.</td></tr>
 <tr><td>Typed text is wrong or waits in a bar</td><td>Switch the iPhone keyboard to English (US). With a Chinese keyboard the letters wait in the candidate bar.</td></tr>
 <tr><td>Taps land in the wrong place</td><td>Keep the phone in portrait. Check you're working out positions from the phone picture only, not the whole mirror window.</td></tr>
-<tr><td>Can't find the bridge on Wi-Fi</td><td>It only joins 2.4 GHz networks. Hold BOOT for 5 seconds and set it up again.</td></tr></table>
+<tr><td>Can't find the bridge on Wi-Fi</td><td>Check for flashing red, join the setup hotspot and scan the code on page 1. Send SETUPKEY over COM at 115200 baud if the label is missing.</td></tr></table>
 
 <h2>Use it safely</h2>
 <ul>

@@ -12,7 +12,7 @@ The full write-up, with the reasons behind each choice, is on our blog: [Let an 
 
 ## Ready-made kit and the no-compile firmware
 
-`firmware/hid_bridge` is one firmware for **iPhone, Android and Windows**. Nothing is compiled in: on first power-up the board runs its own Wi-Fi network (`3DGo-HID-xxxx`). Join it, open `http://192.168.4.1/`, enter your 2.4 GHz Wi-Fi and pick the device to control. The page shows the access token. Hold BOOT for 5 seconds to wipe the settings.
+`firmware/hid_bridge` is one firmware for **iPhone, Android and Windows**. [Download firmware 1.0.4](https://github.com/3dgonz/esp32-phone-agent/releases/tag/v1.0.4) and read the [setup and LED guide](docs/hid-bridge-1.0.4.md). When the light flashes red, join `3DGo-HID-xxxx` with the setup password on the label. If you upgraded an older board, send `SETUPKEY` over COM at 115200 baud to get the password. Scan the QR code in the [iPhone guide](https://3dgo.co.nz/guides/3dgo-hid-bridge-iphone-guide.pdf) or open http://192.168.4.1/ while on the hotspot. Enter your 2.4 GHz Wi-Fi details, select the target, copy the private token and save. Flashing yellow means connecting. Steady green means the bridge has joined Wi-Fi.
 
 - Same commands as below, plus `/status`, `/click` (mouse click, iPhone and Windows) and `/key` (one key by USB usage code).
 - The pointer follows a slightly curved, eased path like a hand. Add `human=0` to jump straight there.

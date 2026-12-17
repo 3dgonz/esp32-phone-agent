@@ -4,6 +4,7 @@
 // Upload through the COM port. The port marked USB goes to the device being controlled.
 // Board options: USB Mode = USB-OTG (TinyUSB), USB CDC On Boot = Disabled.
 #include <WiFi.h>
+#include <ESPmDNS.h>
 #include <WebServer.h>
 #include <Preferences.h>
 #include "USB.h"
@@ -17,7 +18,7 @@
 #error Select USB Mode "USB-OTG (TinyUSB)" and USB CDC On Boot "Disabled"
 #endif
 
-#define FW_VERSION "1.0.3"
+#define FW_VERSION "1.0.4"
 enum Target : uint8_t { IPHONE = 0, ANDROID = 1, WINDOWS = 2 };
 static const char* const TARGET_NAMES[] = {"iphone", "android", "windows"};
 static const int BOOT_BUTTON = 0;  // Hold for 5 seconds to wipe the saved settings.
@@ -76,6 +77,13 @@ Target target = IPHONE;
 String wifiName, wifiPassword, token;
 bool keyboardOn = true;  // off: the board is a pointer only, so the phone keeps its on-screen keyboard
 bool setupMode = false;  // true while the board runs its own Wi-Fi network for setup
+String setupKey;
+char setupName[24];
+bool online = false;
+uint32_t disconnectedAt, lastAttempt, lastAPAttempt;
+bool joined() {
+  return WiFi.status() == WL_CONNECTED && uint32_t(WiFi.localIP()) != 0;
+}
 float pointerX = 0.5f, pointerY = 0.5f;  // where the mouse pointer was last put
 
 int16_t toHid(float f) { return (int16_t)(constrain(f, 0.0f, 1.0f) * 32767); }
@@ -190,9 +198,9 @@ String statusLine() {
   s += TARGET_NAMES[target];
   s += " usb=";
   s += hidState.ready() ? "ready" : "not-connected";
-  s += setupMode ? " wifi=setup ip=" : " wifi=joined ip=";
+  s += setupMode ? " wifi=setup ip=" : joined() ? " wifi=joined ip=" : " wifi=connecting ip=";
   s += (setupMode ? WiFi.softAPIP() : WiFi.localIP()).toString();
-  if (!setupMode) { s += " rssi="; s += WiFi.RSSI(); }
+  if (joined()) { s += " rssi="; s += WiFi.RSSI(); }
   // USB detail for troubleshooting: connected = a host has seen the board, mounted = the host
   // has set it up, suspended = the host has paused the port (some phones do this when locked).
   s += keyboardOn ? " keyboard=on" : " keyboard=off";
@@ -275,10 +283,25 @@ String htmlEscape(String s) {
 }
 
 // The setup page is only served on the board's own network, never on your home Wi-Fi.
+bool setupRequest() {
+  if (!setupMode || server.client().localIP() != WiFi.softAPIP() ||
+      (server.hostHeader() != "192.168.4.1" && server.hostHeader() != "192.168.4.1:80")) {
+    server.send(404, "text/plain", "Not found");
+    return false;
+  }
+  server.sendHeader("Cache-Control", "no-store");
+  server.sendHeader("X-Frame-Options", "DENY");
+  return true;
+}
+
 void handleSetupPage() {
+  if (!setupRequest()) return;
   String page = F("<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><title>3DGo HID Bridge setup</title>"
                   "<style>body{font:16px system-ui;margin:24px;max-width:28em}input,select,button{font:inherit;width:100%;padding:10px;margin:6px 0 16px;box-sizing:border-box}code{word-break:break-all}</style>"
-                  "<h1>3DGo HID Bridge</h1><form method=post action=/save>"
+                  "<h1>3DGo HID Bridge</h1><p>Copy your access token below before saving. Keep it private.</p>"
+                  "<form method=post action=/save><input type=hidden name=check value='");
+  page += token;
+  page += F("'>"
                   "<label>Wi-Fi name (2.4 GHz)<input name=ssid required maxlength=32 value=\"");
   page += htmlEscape(wifiName);
   page += F("\"></label><label>Wi-Fi password<input name=pass type=password maxlength=63></label><label>Device to control<select name=target>");
@@ -298,12 +321,20 @@ void handleSetupPage() {
 }
 
 void handleSave() {
+  if (!setupRequest()) return;
+  if (!token.length() || server.arg("check") != token) { server.send(403, "text/plain", "Reload the setup page"); return; }
+  size_t len = server.arg("pass").length();
+  if (server.arg("ssid").length() > 32 || len > 63 || (len && len < 8) ||
+      (server.arg("target") != "0" && server.arg("target") != "1" && server.arg("target") != "2")) {
+    server.send(400, "text/plain", "Check Wi-Fi name (1-32 bytes), password (8-63 bytes or blank for open networks) and device.");
+    return;
+  }
   if (!server.hasArg("ssid") || server.arg("ssid").length() == 0) { server.send(400, "text/plain", "Wi-Fi name is missing\n"); return; }
   wifiName = server.arg("ssid");
   wifiPassword = server.arg("pass");
   target = (Target)constrain(server.arg("target").toInt(), 0, 2);
   saveSettings();
-  server.send(200, "text/html", F("<meta name=viewport content='width=device-width,initial-scale=1'><body style='font:16px system-ui;margin:24px'><h1>Saved</h1><p>The board is restarting and joining your Wi-Fi. Its address is printed on the COM port, and your router lists it as <b>3dgo-hid</b>.</p>"));
+  server.send(200, "text/html", F("<meta name=viewport content='width=device-width,initial-scale=1'><body style='font:16px system-ui;margin:24px'><h1>Saved</h1><p>The board is restarting and joining your Wi-Fi. Green means connected. Rejoin your Wi-Fi and use <b>3dgo-hid.local</b> or find 3dgo-hid on your router. If red flashes, reconnect to the setup network and try again.</p>"));
   delay(800);
   ESP.restart();
 }
@@ -325,6 +356,7 @@ String serialCommand(String line) {
     rest = sp < 0 ? "" : rest.substring(sp + 1);
     cmd.toLowerCase();
   }
+  if (cmd == "setupkey") return String(setupName) + " " + setupKey;
   if (cmd == "token") {
     if (rest == "new") { token = newToken(); saveSettings(); }
     return "token " + token;
@@ -401,33 +433,80 @@ void setup() {
   USB.usbAttributes(0x80 | 0x40 | 0x20);
   USB.begin();
 
-  led(0, 0, 30);  // blue: starting or in setup
+  // Store the factory label key separately so a BOOT reset keeps the printed label valid.
+  Preferences factory;
+  factory.begin("hidfactory");
+  setupKey = factory.getString("apkey", "");
+  if (setupKey.isEmpty()) {
+    setupKey = newToken().substring(0, 16);
+    if (!factory.putString("apkey", setupKey)) setupKey = "";
+  }
+  factory.end();
+  snprintf(setupName, sizeof(setupName), "3DGo-HID-%04X", (uint16_t)(ESP.getEfuseMac() >> 32));
+  WiFi.persistent(false);
   WiFi.setHostname("3dgo-hid");
-  if (wifiName.length()) {
-    WiFi.mode(WIFI_STA);
-    WiFi.begin(wifiName.c_str(), wifiPassword.c_str());
-    for (uint32_t start = millis(); WiFi.status() != WL_CONNECTED && millis() - start < 20000;) { pollSerial(); delay(100); }
-  }
-  if (WiFi.status() != WL_CONNECTED) {
-    // No Wi-Fi saved, or it could not be joined: run a setup network instead.
-    setupMode = true;
-    char name[24];
-    snprintf(name, sizeof(name), "3DGo-HID-%04X", (uint16_t)(ESP.getEfuseMac() >> 32));
-    WiFi.mode(WIFI_AP);
-    WiFi.softAP(name);
-    server.on("/", handleSetupPage);
-    server.on("/save", HTTP_POST, handleSave);
-    Serial.printf("SETUP join Wi-Fi \"%s\" and open http://192.168.4.1/\n", name);
-  } else {
-    led(0, 30, 0);  // green: on your Wi-Fi and listening
-  }
+  WiFi.setAutoReconnect(false);
+  WiFi.mode(WIFI_STA);
+  if (wifiName.length()) WiFi.begin(wifiName.c_str(), wifiPassword.c_str());
+  disconnectedAt = lastAttempt = millis();
+  lastAPAttempt = disconnectedAt - 5000;
+  server.on("/", HTTP_GET, handleSetupPage);
+  server.on("/save", HTTP_POST, handleSave);
   for (const Route& r : ROUTES) server.on(r.path, handleCommand);
   server.begin();
   Serial.println("BOOT " + statusLine());
 }
 
+void pollNetwork() {
+  const uint32_t now = millis();
+  if (joined()) {
+    if (!online) {
+      if (setupMode) {
+        WiFi.softAPdisconnect(true);
+        setupMode = false;
+      }
+      online = true;
+      led(0, 30, 0);
+      if (MDNS.begin("3dgo-hid")) MDNS.addService("http", "tcp", 80);
+      Serial.println(statusLine());
+    }
+    return;
+  }
+  if (online) {
+    online = false;
+    MDNS.end();
+    disconnectedAt = now;
+    lastAttempt = now - 10000;
+    Serial.println("Wi-Fi lost, reconnecting");
+  }
+  if (!setupMode && (!wifiName.length() || now - disconnectedAt >= 20000) && now - lastAPAttempt >= 5000) {
+    lastAPAttempt = now;
+    if (setupKey.length() == 16 && WiFi.softAP(setupName, setupKey.c_str())) {
+      setupMode = true;
+      Serial.printf("SETUP join Wi-Fi \"%s\" and open http://192.168.4.1/\n", setupName);
+    } else {
+      Serial.println("Setup network failed; check SETUPKEY and flash storage");
+    }
+  }
+  // Avoid interrupting a customer filling out the form with a channel change.
+  if (wifiName.length() && now - lastAttempt >= (setupMode ? 30000U : 10000U)
+      && (!setupMode || !WiFi.softAPgetStationNum())) {
+    lastAttempt = now;
+    WiFi.reconnect();
+  }
+  static int previous = -1;
+  int phase = (now / 500) % 2;
+  int colour = phase ? 0 : setupMode ? 1 : 2;
+  if (colour != previous || now == disconnectedAt) {
+    previous = colour;
+    led(colour ? 40 : 0, colour == 2 ? 20 : 0, 0);
+  }
+}
+
 void loop() {
+  pollNetwork();
   server.handleClient();
   pollSerial();
   pollResetButton();
+  delay(2);
 }
